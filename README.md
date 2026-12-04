@@ -6,49 +6,41 @@ device pickups.
 
 ## Deployment
 
-- **Deployment URL:** Add the public HTTPS URL after deploying from `main`.
+- **Deployment URL:** <https://fixit-repair-management.onrender.com>
 - **GitHub repository:** <https://github.com/ErosJohn8888/FixIt-Lao-ErosJohn-G5>
 - **Hosting:** Render web service with Supabase PostgreSQL. The root
   `render.yaml` configures the service to deploy from `main`; Render requires
   the Supabase PostgreSQL connection URI as the `DATABASE_URL` secret when the
   Blueprint is created.
-- **Test accounts:** Create a Staff account through public registration and a
-  Manager account with `python manage.py createsuperuser` in the Render Shell.
-  Record the actual login and test-only password here after creating them; do
-  not use personal or reused passwords.
+- **Test accounts:** These public test-only credentials are for evaluator
+  access. Do not reuse their password for any personal or production account;
+  keep only demo data in the deployed system.
 
   | Role | Login email | Test-only password |
   | --- | --- | --- |
-  | Staff | Pending deployment | Pending account creation |
-  | Manager | Pending deployment | Pending account creation |
+  | Staff | Customer1@gmail.com | EJlao123! |
+  | Manager | superLAO@gmail.com | EJlao123! |
 
 - **Sample data:** Sign in as Staff and add a customer, device, and repair.
   Record a diagnosis, repair work, a part, and a payment so the repair workflow
   can be demonstrated. Manager accounts can review all repairs and reports.
 
-### Render deployment steps
+### Render deployment steps followed
 
-1. Create a Supabase project and copy its PostgreSQL connection URI from
-   **Connect**. Use a session-pooler URI if direct connections are unavailable.
-   Keep the URI private.
-2. Follow the repository PR flow: merge the current PD3 work into `develop`,
-   then update `deploy/production-settings` against the updated `develop`
-   (rebase if needed) and open a PR into `develop`. After review, open a PR
-   from `develop` into `main`. In Render, create a Blueprint from this
-   repository and use `render.yaml`; it deploys `main`, not a feature branch.
-3. When prompted, enter the Supabase URI as `DATABASE_URL`. Render generates
-   `DJANGO_SECRET_KEY`; the Blueprint sets production mode and `DEBUG=False`.
-   Render's service hostname is added to `ALLOWED_HOSTS` and
-   `CSRF_TRUSTED_ORIGINS` automatically.
-   For a custom domain, also set `DJANGO_ALLOWED_HOSTS` to its hostname and
-   `DJANGO_CSRF_TRUSTED_ORIGINS` to its full `https://` origin in Render.
-4. Wait for the build to finish. It installs dependencies, runs
-   `collectstatic`, and applies database migrations before starting Gunicorn.
-   Open the assigned HTTPS URL, then create the test accounts and sample
-   records described above.
-5. Test login, the repair workflow, static files, and an invalid URL in a
-   private/incognito window. Update the deployment URL and test-account table
-   above with the actual values before submission.
+1. Created a Supabase PostgreSQL database and configured its connection URI as
+   the `DATABASE_URL` secret in Render.
+2. Connected this GitHub repository to Render with a Blueprint on the `main`
+   branch. Render generates `DJANGO_SECRET_KEY`; the Blueprint sets production
+   mode and `DEBUG=False`. Render's service hostname is added to
+   `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` automatically.
+3. Render installed the requirements, ran `collectstatic` and database
+   migrations, then started the app with Gunicorn.
+4. Verified the public login page, static files, and custom 404 page at the
+   deployment URL.
+5. Before submission, create the Staff and Manager test accounts, add sample
+   repair records, verify login and the core workflow in a private/incognito
+   window, and replace the pending test-account entries above with the
+   test-only credentials.
 
 ## Core feature: repair workflow
 
