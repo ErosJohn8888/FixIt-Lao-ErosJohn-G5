@@ -31,6 +31,9 @@ TESTING = "test" in sys.argv
 
 # DEBUG is OFF unless .env (or the environment) explicitly turns it on.
 DEBUG = os.environ.get("DJANGO_DEBUG", "false").strip().lower() == "true"
+DEPLOYMENT = os.environ.get("DJANGO_ENV", "").strip().lower() == "production"
+if DEPLOYMENT and DEBUG:
+    raise ImproperlyConfigured("DJANGO_DEBUG must be false in production.")
 
 # The secret key comes from .env. Only DEBUG/test runs may use a throwaway key.
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
@@ -50,6 +53,9 @@ ALLOWED_HOSTS = [
     ).split(",")
     if host.strip()
 ]
+render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if render_hostname:
+    ALLOWED_HOSTS.append(render_hostname)
 if DEBUG:
     ALLOWED_HOSTS.append("testserver")
 
@@ -76,6 +82,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+if DEPLOYMENT:
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = 'campusconnect.urls'
 
@@ -110,8 +118,13 @@ WSGI_APPLICATION = 'campusconnect.wsgi.application'
 # Seconds to wait for PostgreSQL before giving up (prevents silent hangs).
 DB_CONNECT_TIMEOUT = int(os.environ.get("DB_CONNECT_TIMEOUT", "10"))
 
-use_sqlite = TESTING or os.environ.get("USE_SQLITE", "false").lower() == "true"
 database_url = os.environ.get("DATABASE_URL")
+use_sqlite = TESTING or os.environ.get("USE_SQLITE", "false").lower() == "true"
+
+if DEPLOYMENT and not TESTING and (not database_url or use_sqlite):
+    raise ImproperlyConfigured(
+        "Production requires DATABASE_URL and cannot use SQLite."
+    )
 
 
 def _parse_database_url(url):
@@ -240,6 +253,19 @@ USE_TZ = True
 # Static files
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": (
+            "whitenoise.storage.CompressedManifestStaticFilesStorage"
+            if DEPLOYMENT
+            else "django.contrib.staticfiles.storage.StaticFilesStorage"
+        ),
+    },
+}
 
 
 # Email
@@ -270,6 +296,8 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+if render_hostname:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{render_hostname}")
 
 # Browser-side protections (safe in every environment).
 SESSION_COOKIE_HTTPONLY = True
@@ -285,3 +313,5 @@ if not DEBUG and not TESTING:
     SECURE_HSTS_PRELOAD = True
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    if DEPLOYMENT:
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
