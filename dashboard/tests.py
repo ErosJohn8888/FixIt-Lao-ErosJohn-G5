@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import CustomUser
@@ -365,3 +365,12 @@ class RoleRegistrationTests(TestCase):
             CustomUser.objects.get(username="selfpromoted").role,
             CustomUser.Role.STAFF,
         )
+
+
+class CustomErrorPageTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_invalid_url_uses_custom_not_found_page(self):
+        response = self.client.get("/not-a-real-page/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "Page not found", status_code=404)
